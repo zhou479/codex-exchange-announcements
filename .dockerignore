@@ -1,0 +1,15 @@
+node_modules
+dist
+dist-api
+.next
+.vinext
+.wrangler
+.git
+.github
+data
+backups
+.env*
+!.env.example
+!.env.server.example
+npm-debug.log*
+.DS_Store

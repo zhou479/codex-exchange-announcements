@@ -1,0 +1,75 @@
+name: exchange-announcements
+
+services:
+  api:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_API_BASE_URL: /backend
+        NEXT_PUBLIC_SITE_URL: https://${DOMAIN}
+    command: ["node", "dist-api/index.js"]
+    env_file: .env.server
+    environment:
+      API_HOST: 0.0.0.0
+      API_PORT: 8787
+      DATABASE_PATH: /app/data/exchange-announcements.sqlite
+      WEB_ORIGIN: https://${DOMAIN}
+    restart: unless-stopped
+    volumes:
+      - announcement_data:/app/data
+      - ./backups:/app/backups
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8787/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging: &default-logging
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
+
+  web:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_API_BASE_URL: /backend
+        NEXT_PUBLIC_SITE_URL: https://${DOMAIN}
+    command: ["./node_modules/.bin/vinext", "start", "--hostname", "0.0.0.0", "--port", "3000"]
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging: *default-logging
+
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      DOMAIN: ${DOMAIN}
+    restart: unless-stopped
+    depends_on:
+      web:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    logging: *default-logging
+
+volumes:
+  announcement_data:
+  caddy_data:
+  caddy_config:
