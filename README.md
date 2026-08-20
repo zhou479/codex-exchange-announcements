@@ -146,13 +146,13 @@ GitHub Actions 会在 push 和 Pull Request 时自动执行 lint、tests、API b
 
 ## 东京云服务器部署
 
-已经提供 Docker Compose、Caddy 自动 HTTPS、健康检查、日志轮转、容器自恢复和 SQLite 在线备份。完整步骤见 [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md)。
+已经提供 Docker Compose、Caddy 反向代理、健康检查、日志轮转、容器自恢复和 SQLite 在线备份。当前服务器部署模式使用公网 IP 与自定义高位端口，不要求域名。完整步骤见 [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md)。
 
 快速入口：
 
 ```bash
 cp .env.server.example .env.server
-# 填写 DOMAIN 与 Secret
+# 填写 SITE_URL、PUBLIC_PORT 与 Secret
 npm run docker:config
 npm run docker:up
 npm run docker:logs

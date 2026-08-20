@@ -7,7 +7,7 @@ FROM dependencies AS build
 WORKDIR /app
 COPY . .
 ARG NEXT_PUBLIC_API_BASE_URL=/backend
-ARG NEXT_PUBLIC_SITE_URL=https://announcements.example.com
+ARG NEXT_PUBLIC_SITE_URL=http://localhost:18080
 ENV NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL
 ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 RUN npm run build && npm run build:api
