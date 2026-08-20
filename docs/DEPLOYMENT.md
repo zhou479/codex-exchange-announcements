@@ -133,3 +133,9 @@ Binance Key 与飞书 Webhook 只存在服务器环境变量中，不会发送�
 ## 10. GitHub 的职责边界
 
 当前 GitHub Actions 只做 CI，不会自动登录你的服务器。这是刻意的安全默认值。等服务器 IP、SSH 用户和部署目录确定后，再建立受保护的 GitHub Environment，并将 Host、User 与 SSH private key 保存为 GitHub Actions Secrets，不能写进 workflow 或仓库文件。
+
+## 公告数据保留策略
+
+数据库按交易所分别保留发布日期最新的 20 条公告，五个交易所合计最多保留 100 条。每次写入新公告后会立即删除该交易所更早的数据；服务启动时也会清理升级前已经存在的超额记录。
+
+排序首先依据 published_at 降序；发布时间相同时，优先保留后写入数据库的记录。该限制只作用于主数据库，backups 目录中的历史备份文件仍需按运维策略定期清理。

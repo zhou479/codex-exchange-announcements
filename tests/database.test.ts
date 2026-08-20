@@ -32,3 +32,59 @@ test("announcement repository deduplicates exchange external ids", () => {
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test("announcement repository keeps only the latest 20 items per exchange", () => {
+  const directory = mkdtempSync(join(tmpdir(), "exchange-announcements-limit-"));
+  try {
+    const repository = new AnnouncementRepository(join(directory, "test.sqlite"));
+    const baseTimestamp = 1_700_000_000_000;
+
+    for (let index = 0; index < 25; index++) {
+      repository.insert({
+        exchange: "bybit",
+        externalId: "bybit-" + index,
+        title: "Bybit announcement " + index,
+        summary: null,
+        content: null,
+        category: null,
+        sourceUrl: null,
+        publishedAt: baseTimestamp + index,
+        language: "en-US",
+      });
+    }
+
+    repository.insert({
+      exchange: "okx",
+      externalId: "okx-1",
+      title: "OKX announcement",
+      summary: null,
+      content: null,
+      category: null,
+      sourceUrl: null,
+      publishedAt: baseTimestamp,
+      language: "en-US",
+    });
+
+    const bybitItems = repository.list({ exchange: "bybit", limit: 100, offset: 0 });
+    assert.equal(repository.count("bybit"), 20);
+    assert.equal(repository.count("okx"), 1);
+    assert.equal(bybitItems[0]?.externalId, "bybit-24");
+    assert.equal(bybitItems.at(-1)?.externalId, "bybit-5");
+
+    const stale = repository.insert({
+      exchange: "bybit",
+      externalId: "bybit-stale",
+      title: "Stale announcement",
+      summary: null,
+      content: null,
+      category: null,
+      sourceUrl: null,
+      publishedAt: baseTimestamp - 1,
+      language: "en-US",
+    });
+    assert.equal(stale, null);
+    assert.equal(repository.count("bybit"), 20);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});

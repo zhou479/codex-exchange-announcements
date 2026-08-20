@@ -156,7 +156,7 @@ export function Dashboard() {
             <h2 id="feed-title">最新公告</h2>
           </div>
           <div className="sync-area">
-            <span>{lastSync ? `更新于 ${relativeTime(lastSync)}` : "等待首次同步"}</span>
+            <span>{lastSync ? `更新于 ${formatDateTime(lastSync)}（UTC+8）` : "等待首次同步"}</span>
             <button type="button" className="sync-button" onClick={syncNow} disabled={syncing}>{syncing ? "同步中…" : "立即同步"}</button>
           </div>
         </div>
@@ -185,7 +185,7 @@ export function Dashboard() {
 
 function AnnouncementRow({ item }: { item: Announcement }) {
   const content = <>
-    <div className="announcement-time"><time dateTime={new Date(item.publishedAt).toISOString()}>{relativeTime(item.publishedAt)}</time></div>
+    <div className="announcement-time"><time dateTime={new Date(item.publishedAt).toISOString()} title="北京时间（UTC+8）">{formatDateTime(item.publishedAt)}</time></div>
     <div className="announcement-body">
       <div className="announcement-meta"><span className={`exchange-name ${item.exchange}`}>{exchangeNames[item.exchange]}</span><span>{humanCategory(item.category)}</span></div>
       <h3>{item.title}</h3>
@@ -211,11 +211,24 @@ function humanCategory(value: string | null) {
   return value?.replace(/^announcements[-_]/, "").replace(/[-_]+/g, " ") ?? "General";
 }
 
-function relativeTime(timestamp: number) {
-  const diff = timestamp - Date.now(); const abs = Math.abs(diff);
-  const formatter = new Intl.RelativeTimeFormat("zh-CN", { numeric: "auto" });
-  if (abs < 60_000) return formatter.format(Math.round(diff / 1000), "second");
-  if (abs < 3_600_000) return formatter.format(Math.round(diff / 60_000), "minute");
-  if (abs < 86_400_000) return formatter.format(Math.round(diff / 3_600_000), "hour");
-  return formatter.format(Math.round(diff / 86_400_000), "day");
+const dateTimeFormatter = new Intl.DateTimeFormat("zh-CN", {
+  timeZone: "Asia/Shanghai",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hourCycle: "h23",
+});
+
+function formatDateTime(timestamp: number) {
+  const values = Object.fromEntries(
+    dateTimeFormatter
+      .formatToParts(new Date(timestamp))
+      .filter((part) => part.type !== "literal")
+      .map((part) => [part.type, part.value]),
+  );
+  return values.year + "-" + values.month + "-" + values.day
+    + " " + values.hour + ":" + values.minute + ":" + values.second;
 }

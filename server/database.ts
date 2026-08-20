@@ -1,7 +1,9 @@
 import Database from "better-sqlite3";
 import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import type { Announcement, AnnouncementInput, Exchange } from "./types.js";
+import { exchanges, type Announcement, type AnnouncementInput, type Exchange } from "./types.js";
+
+const MAX_ANNOUNCEMENTS_PER_EXCHANGE = 20;
 
 export class AnnouncementRepository {
   private readonly db: Database.Database;
@@ -13,6 +15,7 @@ export class AnnouncementRepository {
     this.db.pragma("journal_mode = WAL");
     this.db.pragma("foreign_keys = ON");
     this.migrate();
+    for (const exchange of exchanges) this.pruneExchange(exchange);
   }
 
   private migrate() {
@@ -56,7 +59,9 @@ export class AnnouncementRepository {
     });
 
     if (result.changes === 0) return null;
-    return this.getById(Number(result.lastInsertRowid));
+    const insertedId = Number(result.lastInsertRowid);
+    this.pruneExchange(input.exchange);
+    return this.getById(insertedId);
   }
 
   count(exchange?: Exchange): number {
@@ -90,6 +95,16 @@ export class AnnouncementRepository {
   getById(id: number): Announcement | null {
     const row = this.db.prepare("SELECT * FROM announcements WHERE id = ?").get(id) as DatabaseRow | undefined;
     return row ? mapRow(row) : null;
+  }
+
+  private pruneExchange(exchange: Exchange) {
+    this.db.prepare(
+      "DELETE FROM announcements "
+      + "WHERE exchange = ? AND id NOT IN ("
+      + "SELECT id FROM announcements WHERE exchange = ? "
+      + "ORDER BY published_at DESC, id DESC LIMIT ?"
+      + ")",
+    ).run(exchange, exchange, MAX_ANNOUNCEMENTS_PER_EXCHANGE);
   }
 }
 
